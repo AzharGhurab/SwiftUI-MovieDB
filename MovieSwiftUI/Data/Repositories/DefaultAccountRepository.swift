@@ -83,6 +83,7 @@ final class DefaultAccountRepository: AccountRepository {
 
     func fetchMovieAccountStates(
         movieID: Int,
+        mediaType: MediaType,
         sessionID: String
     ) async throws -> MovieAccountStates {
 
@@ -92,10 +93,10 @@ final class DefaultAccountRepository: AccountRepository {
             try await client.request(
                 AccountEndpoint.movieAccountStates(
                     movieID: movieID,
-                    sessionID: sessionID
+                    sessionID: sessionID,
+                    mediaType: mediaType
                 )
             )
-
         return response.toDomain()
     }
 
@@ -105,6 +106,7 @@ final class DefaultAccountRepository: AccountRepository {
         movieID: Int,
         action: MovieAccountAction,
         isAdded: Bool,
+        mediaType: MediaType,
         sessionID: String
     ) async throws {
 
@@ -119,13 +121,47 @@ final class DefaultAccountRepository: AccountRepository {
                     movieID: movieID,
                     action: action,
                     isAdded: isAdded,
-                    sessionID: sessionID
+                    sessionID: sessionID,
+                    mediaType: mediaType
                 )
             )
 
         try validateStatus(response)
     }
 
+    // MARK: - Fetch Favorites / Watchlist
+
+    func fetchAccountMovies(
+        action: MovieAccountAction,
+        mediaType: MediaType,
+        page: Int,
+        sessionID: String
+    ) async throws -> MoviesPage {
+
+        let accountID = try await fetchAccountID(
+            sessionID: sessionID
+        )
+
+        let endpoint = AccountEndpoint.accountMovies(
+            accountID: accountID,
+            action: action,
+            mediaType: mediaType,
+            page: page,
+            sessionID: sessionID
+        )
+
+        switch mediaType {
+        case .movie:
+            let response: MoviesPageResponseDTO =
+                try await client.request(endpoint)
+            return response.toDomain()
+
+        case .tv:
+            let response: TVPageResponseDTO =
+                try await client.request(endpoint)
+            return response.toDomain()
+        }
+    }
     // MARK: - Fetch User Lists
 
     func fetchUserLists(
@@ -268,6 +304,27 @@ final class DefaultAccountRepository: AccountRepository {
 
         try validateStatus(response)
     }
+    // MARK: - Is Movie In List
+
+    func isMovieInList(
+        movieID: Int,
+        listID: Int,
+        sessionID: String
+    ) async throws -> Bool {
+
+        try validateSession(sessionID)
+
+        let response: ListItemStatusResponseDTO =
+            try await client.request(
+                AccountEndpoint.listItemStatus(
+                    listID: listID,
+                    movieID: movieID,
+                    sessionID: sessionID
+                )
+            )
+
+        return response.itemPresent
+    }
 
     // MARK: - Helpers
 
@@ -314,4 +371,9 @@ private struct CreateUserListResponseDTO: Decodable {
     let listId: Int?
 
     var listID: Int? { listId }
+}
+// MARK: - List Item Status Response DTO
+
+private struct ListItemStatusResponseDTO: Decodable {
+    let itemPresent: Bool
 }

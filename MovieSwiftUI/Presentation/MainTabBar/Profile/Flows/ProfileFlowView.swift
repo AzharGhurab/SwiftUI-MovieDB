@@ -12,6 +12,8 @@ import SwiftUI
 
 enum ProfileRoute: Hashable {
     case lists
+    case favorites
+    case watchlist
 }
 
 // MARK: - Profile Flow View
@@ -29,17 +31,21 @@ struct ProfileFlowView: View {
     @State private var isShowingSignInPrompt = false
     @State private var isShowingSafari = false
     @State private var pendingRoute: ProfileRoute?
+    @State private var promptRoute: ProfileRoute = .lists
 
     private let makeListsFlow: () -> ListsFlowView
+    private let makeAccountMoviesFlow: (MovieAccountAction) -> AccountMoviesFlowView
 
     // MARK: - Initialization
 
     init(
         viewModel: @autoclosure @escaping () -> ProfileViewModel,
-        makeListsFlow: @escaping () -> ListsFlowView
+        makeListsFlow: @escaping () -> ListsFlowView,
+        makeAccountMoviesFlow: @escaping (MovieAccountAction) -> AccountMoviesFlowView
     ) {
         _viewModel = StateObject(wrappedValue: viewModel())
         self.makeListsFlow = makeListsFlow
+        self.makeAccountMoviesFlow = makeAccountMoviesFlow
     }
 
     // MARK: - Body
@@ -50,15 +56,21 @@ struct ProfileFlowView: View {
                 state: viewModel.state,
                 onSignIn: signIn,
                 onLogout: logout,
-                onListsTap: openLists,
-                onFavoritesTap: { },
-                onWatchlistTap: { },
+                onListsTap: { open(.lists) },
+                onFavoritesTap: { open(.favorites) },
+                onWatchlistTap: { open(.watchlist) },
                 onRetry: { Task { await viewModel.load() } }
             )
             .navigationDestination(for: ProfileRoute.self) { route in
                 switch route {
                 case .lists:
                     makeListsFlow()
+
+                case .favorites:
+                    makeAccountMoviesFlow(.favorite)
+
+                case .watchlist:
+                    makeAccountMoviesFlow(.watchlist)
                 }
             }
         }
@@ -100,6 +112,8 @@ struct ProfileFlowView: View {
                 }
 
             SignInPromptView(
+                title: promptTitle,
+                message: promptMessage,
                 isLoading: authViewModel.isSigningIn,
                 errorMessage: authViewModel.errorMessage,
                 onSignIn: startTMDBSignIn,
@@ -109,16 +123,39 @@ struct ProfileFlowView: View {
         }
     }
 
+    private var promptTitle: String {
+        switch promptRoute {
+        case .lists:
+            return "Sign in to use your lists"
+        case .favorites:
+            return "Sign in to see your favorites"
+        case .watchlist:
+            return "Sign in to see your watchlist"
+        }
+    }
+
+    private var promptMessage: String {
+        switch promptRoute {
+        case .lists:
+            return "Sign in to TMDB to create and manage your lists."
+        case .favorites:
+            return "Sign in to TMDB to view and manage your favorites."
+        case .watchlist:
+            return "Sign in to TMDB to view and manage your watchlist."
+        }
+    }
+
     // MARK: - Actions
 
-    private func openLists() {
+    private func open(_ route: ProfileRoute) {
         switch viewModel.state {
 
         case .signedIn:
-            path.append(ProfileRoute.lists)
+            path.append(route)
 
         case .guest:
-            pendingRoute = .lists
+            promptRoute = route
+            pendingRoute = route
             isShowingSignInPrompt = true
 
         default:

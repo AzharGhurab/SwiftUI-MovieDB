@@ -24,10 +24,25 @@ final class DefaultMovieDetailsRepository: MovieDetailsRepository {
 
     // MARK: - MovieDetailsRepository
 
-    func fetchMovieDetails(id: Int) async throws -> MovieDetails {
-        let response: MovieDetailsResponseDTO = try await client.request(
-            MovieEndpoint.details(id: id)
-        )
+    func fetchMovieDetails(
+        id: Int,
+        mediaType: MediaType
+    ) async throws -> MovieDetails {
+
+        let response: MovieDetailsResponseDTO
+
+        switch mediaType {
+        case .movie:
+            response = try await client.request(
+                MovieEndpoint.details(id: id)
+            )
+
+        case .tv:
+            response = try await client.request(
+                TVEndpoint.details(id: id)
+            )
+        }
+
         return response.toDomain()
     }
 }

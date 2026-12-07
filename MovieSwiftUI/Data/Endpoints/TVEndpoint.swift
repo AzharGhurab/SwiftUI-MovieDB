@@ -14,6 +14,7 @@ enum TVEndpoint: APIEndpoint {
 
     case popular(page: Int)
     case search(query: String, page: Int)
+    case details(id: Int)
 
     // MARK: - Path
 
@@ -24,6 +25,9 @@ enum TVEndpoint: APIEndpoint {
 
         case .search:
             return "search/tv"
+
+        case .details(let id):
+            return "tv/\(id)"
         }
     }
 
@@ -31,7 +35,7 @@ enum TVEndpoint: APIEndpoint {
 
     var method: HTTPMethod {
         switch self {
-        case .popular, .search:
+        case .popular, .search, .details:
             return .get
         }
     }
@@ -49,6 +53,9 @@ enum TVEndpoint: APIEndpoint {
                 URLQueryItem(name: "page", value: String(page)),
                 URLQueryItem(name: "include_adult", value: "false")
             ]
+
+        case .details:
+            return []
         }
     }
 }

@@ -16,28 +16,16 @@ struct SearchFlowView: View {
 
     @StateObject private var viewModel: SearchViewModel
 
-    private let fetchMovieDetailsUseCase: any FetchMovieDetailsUseCase
-    private let fetchAccountStatesUseCase: any FetchMovieAccountStatesUseCase
-    private let updateMovieAccountUseCase: any UpdateMovieAccountUseCase
-
-
-    private let sessionIDProvider: () -> String?
+    private let makeMovieDetailsFlow: (Int, MediaType) -> MovieDetailsFlowView
 
     // MARK: - Initialization
 
     init(
         viewModel: @autoclosure @escaping () -> SearchViewModel,
-        fetchMovieDetailsUseCase: any FetchMovieDetailsUseCase,
-        fetchAccountStatesUseCase: any FetchMovieAccountStatesUseCase,
-        updateMovieAccountUseCase: any UpdateMovieAccountUseCase,
-        sessionIDProvider: @escaping () -> String?
+        makeMovieDetailsFlow: @escaping (Int, MediaType) -> MovieDetailsFlowView
     ) {
         _viewModel = StateObject(wrappedValue: viewModel())
-
-        self.fetchMovieDetailsUseCase = fetchMovieDetailsUseCase
-        self.fetchAccountStatesUseCase = fetchAccountStatesUseCase
-        self.updateMovieAccountUseCase = updateMovieAccountUseCase
-        self.sessionIDProvider = sessionIDProvider
+        self.makeMovieDetailsFlow = makeMovieDetailsFlow
     }
 
     // MARK: - Body
@@ -46,13 +34,7 @@ struct SearchFlowView: View {
         NavigationStack {
             SearchView(viewModel: viewModel)
                 .navigationDestination(for: MovieSummary.self) { movie in
-                    MovieDetailsFlowView(
-                        movieID: movie.id,
-                        fetchMovieDetailsUseCase: fetchMovieDetailsUseCase,
-                        fetchAccountStatesUseCase: fetchAccountStatesUseCase,
-                        updateMovieAccountUseCase: updateMovieAccountUseCase,
-                        sessionID: sessionIDProvider()
-                    )
+                    makeMovieDetailsFlow(movie.id, movie.mediaType)
                 }
         }
     }

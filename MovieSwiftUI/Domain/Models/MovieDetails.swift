@@ -22,6 +22,7 @@ struct MovieDetails: Identifiable, Equatable, Sendable {
     let backdropPath: String?
     let voteAverage: Double
     let releaseYear: String
+    var releaseDate: String = ""
     let runtimeMinutes: Int?
     let genres: [String]
 }
@@ -53,5 +54,22 @@ extension MovieDetails {
             return nil
         }
         return "\(minutes / 60)h \(minutes % 60)m"
+    }
+    var releaseDateText: String? {
+        let parts = releaseDate.split(separator: "-").compactMap { Int($0) }
+
+        guard parts.count == 3,
+              let date = Calendar.current.date(
+                from: DateComponents(
+                    year: parts[0],
+                    month: parts[1],
+                    day: parts[2]
+                )
+              )
+        else {
+            return nil
+        }
+
+        return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

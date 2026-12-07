@@ -12,5 +12,8 @@ import Foundation
 
 protocol MovieDetailsRepository: Sendable {
 
-    func fetchMovieDetails(id: Int) async throws -> MovieDetails
+    func fetchMovieDetails(
+        id: Int,
+        mediaType: MediaType
+    ) async throws -> MovieDetails
 }

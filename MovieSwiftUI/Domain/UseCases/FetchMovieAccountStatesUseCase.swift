@@ -15,8 +15,25 @@ protocol FetchMovieAccountStatesUseCase: Sendable {
 
     func execute(
         movieID: Int,
+        mediaType: MediaType,
         sessionID: String
     ) async throws -> MovieAccountStates
+}
+
+// MARK: - Movie Convenience
+
+extension FetchMovieAccountStatesUseCase {
+
+    func execute(
+        movieID: Int,
+        sessionID: String
+    ) async throws -> MovieAccountStates {
+        try await execute(
+            movieID: movieID,
+            mediaType: .movie,
+            sessionID: sessionID
+        )
+    }
 }
 
 // MARK: - Default Implementation
@@ -38,11 +55,13 @@ struct DefaultFetchMovieAccountStatesUseCase:
 
     func execute(
         movieID: Int,
+        mediaType: MediaType,
         sessionID: String
     ) async throws -> MovieAccountStates {
 
         try await repository.fetchMovieAccountStates(
             movieID: movieID,
+            mediaType: mediaType,
             sessionID: sessionID
         )
     }

@@ -6,7 +6,6 @@
 //  Copyright © 1448 AH Alfian Losari. All rights reserved.
 //
 
-
 import SwiftUI
 
 // MARK: - Home Flow View
@@ -18,24 +17,17 @@ struct HomeFlowView: View {
     @StateObject private var viewModel: HomeViewModel
 
     private let fetchMoviesUseCase: any FetchMoviesUseCase
-    private let fetchMovieDetailsUseCase: any FetchMovieDetailsUseCase
     private let fetchGenresUseCase: any FetchGenresUseCase
 
-    private let fetchAccountStatesUseCase: any FetchMovieAccountStatesUseCase
-    private let updateMovieAccountUseCase: any UpdateMovieAccountUseCase
-
-    private let sessionID: String?
+    private let makeMovieDetailsFlow: (Int) -> MovieDetailsFlowView
 
     // MARK: - Initialization
 
     init(
         fetchSectionsUseCase: any FetchHomeSectionsUseCase,
         fetchMoviesUseCase: any FetchMoviesUseCase,
-        fetchMovieDetailsUseCase: any FetchMovieDetailsUseCase,
         fetchGenresUseCase: any FetchGenresUseCase,
-        fetchAccountStatesUseCase: any FetchMovieAccountStatesUseCase,
-        updateMovieAccountUseCase: any UpdateMovieAccountUseCase,
-        sessionID: String?
+        makeMovieDetailsFlow: @escaping (Int) -> MovieDetailsFlowView
     ) {
         _viewModel = StateObject(
             wrappedValue: HomeViewModel(
@@ -44,11 +36,8 @@ struct HomeFlowView: View {
         )
 
         self.fetchMoviesUseCase = fetchMoviesUseCase
-        self.fetchMovieDetailsUseCase = fetchMovieDetailsUseCase
         self.fetchGenresUseCase = fetchGenresUseCase
-        self.fetchAccountStatesUseCase = fetchAccountStatesUseCase
-        self.updateMovieAccountUseCase = updateMovieAccountUseCase
-        self.sessionID = sessionID
+        self.makeMovieDetailsFlow = makeMovieDetailsFlow
     }
 
     // MARK: - Body
@@ -74,13 +63,7 @@ struct HomeFlowView: View {
                 )
             }
             .navigationDestination(for: MovieSummary.self) { movie in
-                MovieDetailsFlowView(
-                    movieID: movie.id,
-                    fetchMovieDetailsUseCase: fetchMovieDetailsUseCase,
-                    fetchAccountStatesUseCase: fetchAccountStatesUseCase,
-                    updateMovieAccountUseCase: updateMovieAccountUseCase,
-                    sessionID: sessionID
-                )
+                makeMovieDetailsFlow(movie.id)
             }
         }
     }
@@ -89,7 +72,7 @@ struct HomeFlowView: View {
 // MARK: - Preview
 
 #Preview("Home") {
-    let accountRepository = DefaultAccountRepository()
+    let detailsContainer = MovieDetailsDIContainer()
 
     HomeFlowView(
         fetchSectionsUseCase: DefaultFetchHomeSectionsUseCase(
@@ -98,18 +81,11 @@ struct HomeFlowView: View {
         fetchMoviesUseCase: DefaultFetchMoviesUseCase(
             repository: DefaultMovieListRepository()
         ),
-        fetchMovieDetailsUseCase: DefaultFetchMovieDetailsUseCase(
-            repository: DefaultMovieDetailsRepository()
-        ),
         fetchGenresUseCase: DefaultFetchGenresUseCase(
             repository: DefaultGenreRepository()
         ),
-        fetchAccountStatesUseCase: DefaultFetchMovieAccountStatesUseCase(
-            repository: accountRepository
-        ),
-        updateMovieAccountUseCase: DefaultUpdateMovieAccountUseCase(
-            repository: accountRepository
-        ),
-        sessionID: nil
+        makeMovieDetailsFlow: { movieID in
+            detailsContainer.makeMovieDetailsFlowView(movieID: movieID)
+        }
     )
 }

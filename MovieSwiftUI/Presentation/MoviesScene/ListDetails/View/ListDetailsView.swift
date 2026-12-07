@@ -16,6 +16,10 @@ struct ListDetailsView: View {
 
     let title: String
     let state: ListDetailsViewModel.State
+    let isEditing: Bool
+    let selectedMovieIDs: Set<Int>
+    let toastMessage: String?
+    let onMovieTap: (Int) -> Void
     let onRetry: () -> Void
 
     // MARK: - Layout
@@ -56,6 +60,14 @@ struct ListDetailsView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .overlay(alignment: .bottom) {
+            if let toastMessage {
+                toastView(toastMessage)
+                    .padding(.bottom, 24)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: toastMessage)
     }
 
     // MARK: - Grid
@@ -72,7 +84,9 @@ struct ListDetailsView: View {
     }
 
     private func movieItem(_ movie: MovieSummary) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let isSelected = selectedMovieIDs.contains(movie.id)
+
+        return VStack(alignment: .leading, spacing: 8) {
             AsyncImage(url: movie.posterURL) { phase in
                 switch phase {
                 case .success(let image):
@@ -92,12 +106,61 @@ struct ListDetailsView: View {
             }
             .aspectRatio(2.0 / 3.0, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                if isEditing && isSelected {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(AppTheme.accent, lineWidth: 3)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if isEditing {
+                    selectionIndicator(isSelected: isSelected)
+                        .padding(8)
+                }
+            }
 
             Text(movie.title)
                 .font(.subheadline)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
         }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isEditing {
+                onMovieTap(movie.id)
+            }
+        }
+    }
+
+    // MARK: - Selection Indicator
+
+    @ViewBuilder
+    private func selectionIndicator(isSelected: Bool) -> some View {
+        if isSelected {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.white, AppTheme.accent)
+        } else {
+            Image(systemName: "circle")
+                .font(.title2)
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.5), radius: 2)
+        }
+    }
+
+    // MARK: - Toast
+
+    private func toastView(_ message: String) -> some View {
+        Text(message)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(
+                Capsule()
+                    .fill(Color(white: 0.18))
+            )
+            .shadow(color: .black.opacity(0.4), radius: 8, y: 4)
     }
 
     // MARK: - Empty
@@ -128,6 +191,34 @@ struct ListDetailsView: View {
                     ]
                 )
             ),
+            isEditing: false,
+            selectedMovieIDs: [],
+            toastMessage: nil,
+            onMovieTap: { _ in },
+            onRetry: {}
+        )
+    }
+}
+
+#Preview("Editing") {
+    NavigationStack {
+        ListDetailsView(
+            title: "Weekend Watchlist",
+            state: .loaded(
+                UserListDetails(
+                    id: 1,
+                    name: "Weekend Watchlist",
+                    description: "",
+                    movies: [
+                        MovieSummary(id: 1, title: "Inception", posterPath: nil, voteAverage: 8.8, genreIds: []),
+                        MovieSummary(id: 2, title: "Interstellar", posterPath: nil, voteAverage: 8.6, genreIds: [])
+                    ]
+                )
+            ),
+            isEditing: true,
+            selectedMovieIDs: [1],
+            toastMessage: "1 movie removed",
+            onMovieTap: { _ in },
             onRetry: {}
         )
     }
@@ -138,6 +229,10 @@ struct ListDetailsView: View {
         ListDetailsView(
             title: "Layan",
             state: .loaded(UserListDetails(id: 1, name: "Layan", description: "", movies: [])),
+            isEditing: false,
+            selectedMovieIDs: [],
+            toastMessage: nil,
+            onMovieTap: { _ in },
             onRetry: {}
         )
     }

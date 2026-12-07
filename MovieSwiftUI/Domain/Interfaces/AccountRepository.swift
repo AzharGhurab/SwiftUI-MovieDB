@@ -17,6 +17,7 @@ protocol AccountRepository: Sendable {
 
     func fetchMovieAccountStates(
         movieID: Int,
+        mediaType: MediaType,
         sessionID: String
     ) async throws -> MovieAccountStates
 
@@ -31,9 +32,17 @@ protocol AccountRepository: Sendable {
         movieID: Int,
         action: MovieAccountAction,
         isAdded: Bool,
+        mediaType: MediaType,
         sessionID: String
     ) async throws
 
+    func fetchAccountMovies(
+        action: MovieAccountAction,
+        mediaType: MediaType,
+        page: Int,
+        sessionID: String
+    ) async throws -> MoviesPage
+    
     // MARK: - User Lists
 
     func fetchUserLists(
@@ -66,5 +75,11 @@ protocol AccountRepository: Sendable {
         listID: Int,
         sessionID: String
     ) async throws
+    
+    func isMovieInList(
+        movieID: Int,
+        listID: Int,
+        sessionID: String
+    ) async throws -> Bool
 }
 

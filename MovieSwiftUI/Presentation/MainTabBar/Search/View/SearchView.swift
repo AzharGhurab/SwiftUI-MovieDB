@@ -216,18 +216,12 @@ struct SearchView: View {
 
     // MARK: - Row
 
-    @ViewBuilder
     private func row(for movie: MovieSummary) -> some View {
-        if movie.mediaType == .movie {
-            NavigationLink(value: movie) {
-                SearchResultRowView(movie: movie, showsChevron: true)
-                    .padding(.vertical, 10)
-            }
-            .buttonStyle(.plain)
-        } else {
-            SearchResultRowView(movie: movie, showsChevron: false)
+        NavigationLink(value: movie) {
+            SearchResultRowView(movie: movie, showsChevron: true)
                 .padding(.vertical, 10)
         }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Empty

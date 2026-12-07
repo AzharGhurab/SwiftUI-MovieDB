@@ -17,8 +17,28 @@ protocol UpdateMovieAccountUseCase: Sendable {
         movieID: Int,
         action: MovieAccountAction,
         isAdded: Bool,
+        mediaType: MediaType,
         sessionID: String
     ) async throws
+}
+
+// MARK: - Movie Convenience
+
+extension UpdateMovieAccountUseCase {
+    func execute(
+        movieID: Int,
+        action: MovieAccountAction,
+        isAdded: Bool,
+        sessionID: String
+    ) async throws {
+        try await execute(
+            movieID: movieID,
+            action: action,
+            isAdded: isAdded,
+            mediaType: .movie,
+            sessionID: sessionID
+        )
+    }
 }
 
 // MARK: - Default Implementation
@@ -41,6 +61,7 @@ struct DefaultUpdateMovieAccountUseCase: UpdateMovieAccountUseCase {
         movieID: Int,
         action: MovieAccountAction,
         isAdded: Bool,
+        mediaType: MediaType,
         sessionID: String
     ) async throws {
 
@@ -48,8 +69,8 @@ struct DefaultUpdateMovieAccountUseCase: UpdateMovieAccountUseCase {
             movieID: movieID,
             action: action,
             isAdded: isAdded,
+            mediaType: mediaType,
             sessionID: sessionID
         )
     }
 }
-

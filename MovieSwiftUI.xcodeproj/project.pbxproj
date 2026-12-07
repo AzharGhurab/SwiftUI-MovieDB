@@ -81,6 +81,8 @@
 		561AAC0A30A4D2C0008F4E93 /* Lists */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Lists; sourceTree = "<group>"; };
 		561AAC2030A4DED0008F4E93 /* CreateList */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = CreateList; sourceTree = "<group>"; };
 		561AAC3630A8DE19008F4E93 /* ListDetails */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ListDetails; sourceTree = "<group>"; };
+		561AAC6230AA3C78008F4E93 /* AddToList */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AddToList; sourceTree = "<group>"; };
+		561AAC7830AB55BB008F4E93 /* AccountMovies */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AccountMovies; sourceTree = "<group>"; };
 		56B0B6C93097B9B5006BB441 /* Authentication */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Authentication; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -141,6 +143,8 @@
 		561AAB4930A0268D008F4E93 /* MoviesScene */ = {
 			isa = PBXGroup;
 			children = (
+				561AAC7830AB55BB008F4E93 /* AccountMovies */,
+				561AAC6230AA3C78008F4E93 /* AddToList */,
 				561AAC3630A8DE19008F4E93 /* ListDetails */,
 				561AAC2030A4DED0008F4E93 /* CreateList */,
 				561AAC0A30A4D2C0008F4E93 /* Lists */,
@@ -291,6 +295,8 @@
 				561AAC0A30A4D2C0008F4E93 /* Lists */,
 				561AAC2030A4DED0008F4E93 /* CreateList */,
 				561AAC3630A8DE19008F4E93 /* ListDetails */,
+				561AAC6230AA3C78008F4E93 /* AddToList */,
+				561AAC7830AB55BB008F4E93 /* AccountMovies */,
 				56B0B6C93097B9B5006BB441 /* Authentication */,
 			);
 			name = MovieSwiftUI;

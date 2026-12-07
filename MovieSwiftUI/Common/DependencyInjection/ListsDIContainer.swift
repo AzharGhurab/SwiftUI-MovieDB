@@ -41,6 +41,11 @@ final class ListsDIContainer {
             repository: accountRepository
         )
     }
+    private func makeRemoveMovieFromListUseCase() -> any RemoveMovieFromListUseCase {
+        DefaultRemoveMovieFromListUseCase(
+            repository: accountRepository
+        )
+    }
 
     // MARK: - ViewModels
 
@@ -59,7 +64,8 @@ final class ListsDIContainer {
     func makeListDetailsViewModel(list: UserList) -> ListDetailsViewModel {
         ListDetailsViewModel(
             list: list,
-            fetchListDetailsUseCase: makeFetchListDetailsUseCase()
+            fetchListDetailsUseCase: makeFetchListDetailsUseCase(),
+            removeMovieFromListUseCase: makeRemoveMovieFromListUseCase()
         )
     }
 

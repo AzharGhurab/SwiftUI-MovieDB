@@ -28,13 +28,57 @@ struct ListDetailsFlowView: View {
         ListDetailsView(
             title: viewModel.list.name,
             state: viewModel.state,
+            isEditing: viewModel.isEditing,
+            selectedMovieIDs: viewModel.selectedMovieIDs,
+            toastMessage: viewModel.toastMessage,
+            onMovieTap: { viewModel.toggleSelection(of: $0) },
             onRetry: { Task { await viewModel.load() } }
         )
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                navigationButton
+            }
+        }
         .task {
             await viewModel.load()
         }
         .refreshable {
             await viewModel.load()
+        }
+        .alert(
+            "Couldn't remove movies",
+            isPresented: Binding(
+                get: { viewModel.errorMessage != nil },
+                set: { if !$0 { viewModel.errorMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
+    }
+
+    // MARK: - Navigation Button
+
+    @ViewBuilder
+    private var navigationButton: some View {
+        if viewModel.isEditing {
+            if viewModel.hasSelection {
+                Button("Delete") {
+                    Task { await viewModel.deleteSelected() }
+                }
+                .foregroundStyle(.red)
+                .disabled(viewModel.isDeleting)
+            } else {
+                Button("Cancel") {
+                    viewModel.cancelEditing()
+                }
+                .disabled(viewModel.isDeleting)
+            }
+        } else if viewModel.canEdit {
+            Button("Edit") {
+                viewModel.startEditing()
+            }
         }
     }
 }
