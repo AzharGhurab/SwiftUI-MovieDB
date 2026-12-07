@@ -18,6 +18,8 @@ struct MovieDetailsView: View {
     let onRetry: () -> Void
     let isFavorite: Bool
     let isInWatchlist: Bool
+    var isInList: Bool = false
+    var showsAddToList: Bool = true
 
     let onFavoriteTap: () -> Void
     let onWatchlistTap: () -> Void
@@ -132,16 +134,18 @@ struct MovieDetailsView: View {
                     Label(details.ratingText, systemImage: "star.fill")
                         .foregroundStyle(.yellow)
 
-                    if !details.releaseYear.isEmpty {
-                        Text(details.releaseYear)
-                    }
-
                     if let runtime = details.runtimeText {
                         Text(runtime)
                     }
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+
+                if let releaseDate = details.releaseDateText {
+                    Label(releaseDate, systemImage: "calendar")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Spacer(minLength: 0)
@@ -153,34 +157,38 @@ struct MovieDetailsView: View {
 
     private var movieActions: some View {
         HStack(spacing: 10) {
-
+            
             actionButton(
                 title: isInWatchlist ? "In Watchlist" : "Watchlist",
                 systemImage: isInWatchlist
-                    ? "bookmark.fill"
-                    : "bookmark",
+                ? "bookmark.fill"
+                : "bookmark",
                 selectedColor: .green,
                 isSelected: isInWatchlist,
                 action: onWatchlistTap
             )
-
+            
             actionButton(
                 title: isFavorite ? "Favorite" : "Add Favorite",
                 systemImage: isFavorite
-                    ? "heart.fill"
-                    : "heart",
+                ? "heart.fill"
+                : "heart",
                 selectedColor: .red,
                 isSelected: isFavorite,
                 action: onFavoriteTap
             )
-
-            actionButton(
-                title: "Add to List",
-                systemImage: "list.bullet",
-                selectedColor: AppTheme.accent,
-                isSelected: false,
-                action: onAddToListTap
-            )
+            
+            if showsAddToList {
+                actionButton(
+                    title: isInList ? "In a List" : "Add to List",
+                    systemImage: isInList
+                    ? "text.badge.checkmark"
+                    : "list.bullet",
+                    selectedColor: AppTheme.accent,
+                    isSelected: isInList,
+                    action: onAddToListTap
+                )
+            }
         }
     }
 

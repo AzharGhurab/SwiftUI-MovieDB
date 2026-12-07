@@ -17,21 +17,18 @@ final class SearchDIContainer {
 
     private let searchRepository: any SearchRepository
     private let genreRepository: any GenreRepository
-    private let detailsRepository: any MovieDetailsRepository
-    private let accountRepository: any AccountRepository
+    private let movieDetailsContainer: MovieDetailsDIContainer
 
     // MARK: - Initialization
 
     init(
         searchRepository: any SearchRepository = DefaultSearchRepository(),
         genreRepository: any GenreRepository = DefaultGenreRepository(),
-        detailsRepository: any MovieDetailsRepository = DefaultMovieDetailsRepository(),
-        accountRepository: any AccountRepository = DefaultAccountRepository()
+        movieDetailsContainer: MovieDetailsDIContainer? = nil
     ) {
         self.searchRepository = searchRepository
         self.genreRepository = genreRepository
-        self.detailsRepository = detailsRepository
-        self.accountRepository = accountRepository
+        self.movieDetailsContainer = movieDetailsContainer ?? MovieDetailsDIContainer()
     }
 
     // MARK: - Use Cases
@@ -42,18 +39,6 @@ final class SearchDIContainer {
 
     func makeFetchGenresUseCase() -> any FetchGenresUseCase {
         DefaultFetchGenresUseCase(repository: genreRepository)
-    }
-
-    func makeFetchMovieDetailsUseCase() -> any FetchMovieDetailsUseCase {
-        DefaultFetchMovieDetailsUseCase(repository: detailsRepository)
-    }
-
-    func makeFetchMovieAccountStatesUseCase() -> any FetchMovieAccountStatesUseCase {
-        DefaultFetchMovieAccountStatesUseCase(repository: accountRepository)
-    }
-
-    func makeUpdateMovieAccountUseCase() -> any UpdateMovieAccountUseCase {
-        DefaultUpdateMovieAccountUseCase(repository: accountRepository)
     }
 
     // MARK: - ViewModel
@@ -70,11 +55,11 @@ final class SearchDIContainer {
     func makeSearchFlowView() -> SearchFlowView {
         SearchFlowView(
             viewModel: self.makeSearchViewModel(),
-            fetchMovieDetailsUseCase: makeFetchMovieDetailsUseCase(),
-            fetchAccountStatesUseCase: makeFetchMovieAccountStatesUseCase(),
-            updateMovieAccountUseCase: makeUpdateMovieAccountUseCase(),
-            sessionIDProvider: {
-                KeychainManager.shared.read(for: .sessionId)
+            makeMovieDetailsFlow: { [movieDetailsContainer] movieID, mediaType in
+                movieDetailsContainer.makeMovieDetailsFlowView(
+                    movieID: movieID,
+                    mediaType: mediaType
+                )
             }
         )
     }

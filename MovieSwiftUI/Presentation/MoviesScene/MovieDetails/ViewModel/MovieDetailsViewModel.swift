@@ -29,6 +29,8 @@ final class MovieDetailsViewModel: ObservableObject {
     @Published private(set) var isFavorite = false
     @Published private(set) var isInWatchlist = false
 
+    @Published private(set) var isInList = false
+
     @Published private(set) var isUpdatingFavorite = false
     @Published private(set) var isUpdatingWatchlist = false
 
@@ -36,7 +38,8 @@ final class MovieDetailsViewModel: ObservableObject {
 
     // MARK: - Dependencies
 
-    private let movieID: Int
+    let movieID: Int
+    let mediaType: MediaType
 
     private let fetchMovieDetails: any FetchMovieDetailsUseCase
 
@@ -44,22 +47,40 @@ final class MovieDetailsViewModel: ObservableObject {
 
     private let updateMovieAccount: any UpdateMovieAccountUseCase
 
-    private let sessionID: String?
+    private let fetchUserLists: any FetchUserListsUseCase
+
+    private let fetchListsContainingMovie: any FetchListsContainingMovieUseCase
+
+    private let sessionIDProvider: () -> String?
+
+    var sessionID: String? {
+        sessionIDProvider()
+    }
+
+    var supportsLists: Bool {
+        mediaType == .movie
+    }
 
     // MARK: - Initialization
 
     init(
         movieID: Int,
+        mediaType: MediaType = .movie,
         fetchMovieDetails: any FetchMovieDetailsUseCase,
         fetchAccountStates: any FetchMovieAccountStatesUseCase,
         updateMovieAccount: any UpdateMovieAccountUseCase,
-        sessionID: String?
+        fetchUserLists: any FetchUserListsUseCase,
+        fetchListsContainingMovie: any FetchListsContainingMovieUseCase,
+        sessionIDProvider: @escaping () -> String?
     ) {
         self.movieID = movieID
+        self.mediaType = mediaType
         self.fetchMovieDetails = fetchMovieDetails
         self.fetchAccountStates = fetchAccountStates
         self.updateMovieAccount = updateMovieAccount
-        self.sessionID = sessionID
+        self.fetchUserLists = fetchUserLists
+        self.fetchListsContainingMovie = fetchListsContainingMovie
+        self.sessionIDProvider = sessionIDProvider
     }
 
     // MARK: - Initial Loading
@@ -75,7 +96,8 @@ final class MovieDetailsViewModel: ObservableObject {
     func load() async {
         do {
             let details = try await fetchMovieDetails.execute(
-                id: movieID
+                id: movieID,
+                mediaType: mediaType
             )
 
             state = .loaded(details)
@@ -104,6 +126,7 @@ final class MovieDetailsViewModel: ObservableObject {
         do {
             let result = try await fetchAccountStates.execute(
                 movieID: movieID,
+                mediaType: mediaType,
                 sessionID: sessionID
             )
 
@@ -116,6 +139,40 @@ final class MovieDetailsViewModel: ObservableObject {
         } catch {
             actionErrorMessage = error.localizedDescription
         }
+
+        if supportsLists {
+            await loadListMembership(sessionID: sessionID)
+        }
+    }
+
+    // MARK: - Load List Membership
+
+    private func loadListMembership(sessionID: String) async {
+        do {
+            let lists = try await fetchUserLists.execute(
+                sessionID: sessionID
+            )
+
+            let listIDs = try await fetchListsContainingMovie.execute(
+                movieID: movieID,
+                lists: lists,
+                sessionID: sessionID
+            )
+
+            isInList = !listIDs.isEmpty
+
+        } catch {
+            return
+        }
+    }
+
+    // MARK: - Refresh List Membership
+
+    func refreshListMembership() async {
+        guard supportsLists,
+              let sessionID, !sessionID.isEmpty else { return }
+
+        await loadListMembership(sessionID: sessionID)
     }
 
     // MARK: - Toggle Favorite
@@ -142,6 +199,7 @@ final class MovieDetailsViewModel: ObservableObject {
                 movieID: movieID,
                 action: .favorite,
                 isAdded: newValue,
+                mediaType: mediaType,
                 sessionID: sessionID
             )
 
@@ -176,6 +234,7 @@ final class MovieDetailsViewModel: ObservableObject {
                 movieID: movieID,
                 action: .watchlist,
                 isAdded: newValue,
+                mediaType: mediaType,
                 sessionID: sessionID
             )
 
@@ -199,5 +258,11 @@ final class MovieDetailsViewModel: ObservableObject {
 
     func clearActionError() {
         actionErrorMessage = nil
+    }
+
+    // MARK: - Sign-in Required
+
+    func showSignInRequired(for feature: String) {
+        actionErrorMessage = "Please sign in to use \(feature)."
     }
 }

@@ -12,7 +12,19 @@ import Foundation
 
 protocol FetchMovieDetailsUseCase: Sendable {
 
-    func execute(id: Int) async throws -> MovieDetails
+    func execute(
+        id: Int,
+        mediaType: MediaType
+    ) async throws -> MovieDetails
+}
+
+// MARK: - Movie Convenience
+
+extension FetchMovieDetailsUseCase {
+
+    func execute(id: Int) async throws -> MovieDetails {
+        try await execute(id: id, mediaType: .movie)
+    }
 }
 
 // MARK: - Default Implementation
@@ -31,7 +43,13 @@ struct DefaultFetchMovieDetailsUseCase: FetchMovieDetailsUseCase {
 
     // MARK: - Execute
 
-    func execute(id: Int) async throws -> MovieDetails {
-        try await repository.fetchMovieDetails(id: id)
+    func execute(
+        id: Int,
+        mediaType: MediaType
+    ) async throws -> MovieDetails {
+        try await repository.fetchMovieDetails(
+            id: id,
+            mediaType: mediaType
+        )
     }
 }

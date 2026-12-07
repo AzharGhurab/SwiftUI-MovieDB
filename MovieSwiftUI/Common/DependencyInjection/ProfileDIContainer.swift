@@ -16,6 +16,7 @@ final class ProfileDIContainer {
     // MARK: - Dependencies
 
     private let listsContainer = ListsDIContainer()
+    private let accountMoviesContainer = AccountMoviesDIContainer()
 
     // MARK: - Repository
 
@@ -45,6 +46,9 @@ final class ProfileDIContainer {
             viewModel: self.makeProfileViewModel(),
             makeListsFlow: { [listsContainer] in
                 listsContainer.makeListsFlowView()
+            },
+            makeAccountMoviesFlow: { [accountMoviesContainer] action in
+                accountMoviesContainer.makeAccountMoviesFlowView(action: action)
             }
         )
     }

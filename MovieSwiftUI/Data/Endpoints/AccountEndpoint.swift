@@ -22,7 +22,8 @@ enum AccountEndpoint: APIEndpoint {
 
     case movieAccountStates(
         movieID: Int,
-        sessionID: String
+        sessionID: String,
+        mediaType: MediaType = .movie
     )
 
     // MARK: - Favorites & Watchlist
@@ -32,6 +33,15 @@ enum AccountEndpoint: APIEndpoint {
         movieID: Int,
         action: MovieAccountAction,
         isAdded: Bool,
+        sessionID: String,
+        mediaType: MediaType = .movie
+    )
+
+    case accountMovies(
+        accountID: Int,
+        action: MovieAccountAction,
+        mediaType: MediaType,
+        page: Int,
         sessionID: String
     )
 
@@ -43,6 +53,12 @@ enum AccountEndpoint: APIEndpoint {
     )
     case listDetails(
         listID: Int,
+        sessionID: String
+    )
+
+    case listItemStatus(
+        listID: Int,
+        movieID: Int,
         sessionID: String
     )
 
@@ -76,10 +92,10 @@ enum AccountEndpoint: APIEndpoint {
         case .accountDetails:
             return "account"
 
-        case .movieAccountStates(let movieID, _):
-            return "movie/\(movieID)/account_states"
+        case .movieAccountStates(let movieID, _, let mediaType):
+            return "\(mediaType.rawValue)/\(movieID)/account_states"
 
-        case .updateMovie(let accountID, _, let action, _, _):
+        case .updateMovie(let accountID, _, let action, _, _, _):
             switch action {
             case .favorite:
                 return "account/\(accountID)/favorite"
@@ -88,12 +104,30 @@ enum AccountEndpoint: APIEndpoint {
                 return "account/\(accountID)/watchlist"
             }
 
+        case .accountMovies(let accountID, let action, let mediaType, _, _):
+            let section: String
+
+            switch action {
+            case .favorite:
+                section = "favorite"
+
+            case .watchlist:
+                section = "watchlist"
+            }
+
+            let kind = mediaType == .movie ? "movies" : "tv"
+
+            return "account/\(accountID)/\(section)/\(kind)"
+
         case .userLists(let accountID, _):
             return "account/\(accountID)/lists"
             
         case .listDetails(let listID, _):
             return "list/\(listID)"
-            
+
+        case .listItemStatus(let listID, _, _):
+            return "list/\(listID)/item_status"
+
         case .createList:
             return "list"
 
@@ -115,8 +149,10 @@ enum AccountEndpoint: APIEndpoint {
 
         case .accountDetails,
              .movieAccountStates,
+             .accountMovies,
              .userLists,
-             .listDetails:
+             .listDetails,
+             .listItemStatus:
             return .get
 
         case .updateMovie,
@@ -139,18 +175,25 @@ enum AccountEndpoint: APIEndpoint {
             
         case .accountDetails(let session):
             sessionID = session
-            
-        case .movieAccountStates(_, let session):
+
+        case .movieAccountStates(_, let session, _):
             sessionID = session
-            
-        case .updateMovie(_, _, _, _, let session):
+
+        case .updateMovie(_, _, _, _, let session, _):
             sessionID = session
-            
+
+        case .accountMovies(_, _, _, _, let session):
+            sessionID = session
+
         case .userLists(_, let session):
             sessionID = session
             
         case .listDetails(_, let session):
             sessionID = session
+
+        case .listItemStatus(_, _, let session):
+            sessionID = session
+
         case .createList(_, _, let session):
             sessionID = session
             
@@ -164,12 +207,33 @@ enum AccountEndpoint: APIEndpoint {
         case .deleteList(_, let session):
             sessionID = session
         }
-        return [
+
+        var items = [
             URLQueryItem(
                 name: "session_id",
                 value: sessionID
             )
         ]
+
+        if case .listItemStatus(_, let movieID, _) = self {
+            items.append(
+                URLQueryItem(
+                    name: "movie_id",
+                    value: String(movieID)
+                )
+            )
+        }
+
+        if case .accountMovies(_, _, _, let page, _) = self {
+            items.append(
+                URLQueryItem(
+                    name: "page",
+                    value: String(page)
+                )
+            )
+        }
+
+        return items
     }
 
     // MARK: - Request Body
@@ -178,8 +242,10 @@ enum AccountEndpoint: APIEndpoint {
         switch self {
         case .accountDetails,
              .movieAccountStates,
+             .accountMovies,
              .userLists,
              .listDetails,
+             .listItemStatus,
              .deleteList:
             return nil
 
@@ -188,7 +254,8 @@ enum AccountEndpoint: APIEndpoint {
             let movieID,
             let action,
             let isAdded,
-            _
+            _,
+            let mediaType
         ):
             let actionKey: String
 
@@ -201,7 +268,7 @@ enum AccountEndpoint: APIEndpoint {
             }
 
             return makeJSON([
-                "media_type": "movie",
+                "media_type": mediaType.rawValue,
                 "media_id": movieID,
                 actionKey: isAdded
             ])
